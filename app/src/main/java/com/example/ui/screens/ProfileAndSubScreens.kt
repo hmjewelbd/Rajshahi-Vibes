@@ -29,14 +29,18 @@ import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.DoneAll
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.HelpOutline
+import androidx.compose.material.icons.rounded.Logout
 import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.RateReview
+import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.Storefront
 import androidx.compose.material.icons.rounded.Translate
+import androidx.compose.material.icons.rounded.WorkspacePremium
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenuItem
@@ -92,6 +96,9 @@ fun ProfileScreen(
     onOpenBusinessReg: () -> Unit,
     onOpenSubmitPlace: () -> Unit,
     onOpenAbout: () -> Unit,
+    onOpenSuperAdmin: () -> Unit,
+    onOpenProSignIn: () -> Unit,
+    onSignOut: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val lang = state.language
@@ -136,19 +143,132 @@ fun ProfileScreen(
                         )
                     }
                     Column(modifier = Modifier.weight(1f)) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Text(
+                                text = state.prefs.guestName.ifBlank { strings.guestUser },
+                                style = MaterialTheme.typography.titleLarge,
+                                color = Color.White
+                            )
+                            if (state.isSignedIn) {
+                                Surface(
+                                    shape = RoundedCornerShape(8.dp),
+                                    color = AccentGold
+                                ) {
+                                    Text(
+                                        text = if (state.isSuperAdmin) "ADMIN" else "PRO",
+                                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                        color = Color(0xFF2B1E00),
+                                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                    )
+                                }
+                            }
+                        }
                         Text(
-                            text = state.prefs.guestName.ifBlank { strings.guestUser },
-                            style = MaterialTheme.typography.titleLarge,
-                            color = Color.White
-                        )
-                        Text(
-                            text = strings.guestSubtitle,
+                            text = state.currentUserEmail.ifBlank { strings.guestSubtitle },
                             style = MaterialTheme.typography.bodySmall,
                             color = Color.White.copy(alpha = 0.85f)
                         )
                     }
                     IconButton(onClick = { showNameDialog = true }) {
                         Icon(Icons.Rounded.Edit, contentDescription = strings.editName, tint = AccentGold)
+                    }
+                }
+            }
+        }
+
+        // Super Admin Panel (strictly visible only to verified hmjewelbd@gmail.com)
+        if (state.isSuperAdmin) {
+            item {
+                Card(
+                    modifier = Modifier.fillMaxWidth().testTag("profile_super_admin_card"),
+                    shape = RoundedCornerShape(20.dp),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
+                    border = BorderStroke(1.5.dp, AccentGold)
+                ) {
+                    SettingsNavRow(
+                        icon = Icons.Rounded.Shield,
+                        title = if (lang == AppLanguage.BN) "সুপার অ্যাডমিন প্যানেল" else "Super Admin Panel",
+                        subtitle = if (lang == AppLanguage.BN) "যেকোনো তথ্য মডিফাই / শো / হাইড করুন" else "Modify, show, or hide any app data",
+                        onClick = onOpenSuperAdmin
+                    )
+                }
+            }
+        } else if (!state.isSignedIn) {
+            // Optional smart sign-in entry point strictly for Pro & Super Users
+            item {
+                Card(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("profile_pro_signin_card"),
+                    shape = RoundedCornerShape(20.dp),
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.surface
+                    ),
+                    border = BorderStroke(1.2.dp, AccentGold.copy(alpha = 0.85f))
+                ) {
+                    Column(
+                        modifier = Modifier.padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(44.dp)
+                                    .clip(RoundedCornerShape(14.dp))
+                                    .background(AccentGold.copy(alpha = 0.2f)),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.WorkspacePremium,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(24.dp)
+                                )
+                            }
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = if (lang == AppLanguage.BN) "প্রো ও সুপার ইউজার" else "Pro & Super User",
+                                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
+                                )
+                                Text(
+                                    text = if (lang == AppLanguage.BN)
+                                        "ঐচ্ছিক • ক্লাউড সিঙ্ক ও অ্যাডমিন কন্ট্রোলের জন্য"
+                                    else
+                                        "Optional • Cloud sync & admin controls",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+                        Button(
+                            onClick = onOpenProSignIn,
+                            shape = RoundedCornerShape(14.dp),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = AccentGold,
+                                contentColor = Color(0xFF2B1E00)
+                            ),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(48.dp)
+                                .testTag("profile_pro_signin_button")
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Shield,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Spacer(Modifier.width(8.dp))
+                            Text(
+                                text = if (lang == AppLanguage.BN) "Google দিয়ে সাইন ইন" else "Sign in with Google",
+                                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold)
+                            )
+                        }
                     }
                 }
             }
@@ -306,19 +426,30 @@ fun ProfileScreen(
             }
         }
 
-        // About & Help
+        // About & Help + Sign Out
         item {
             Card(
                 shape = RoundedCornerShape(20.dp),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
             ) {
-                SettingsNavRow(
-                    icon = Icons.Rounded.HelpOutline,
-                    title = strings.aboutHelp,
-                    subtitle = strings.aboutHelpSub,
-                    onClick = onOpenAbout
-                )
+                Column {
+                    SettingsNavRow(
+                        icon = Icons.Rounded.HelpOutline,
+                        title = strings.aboutHelp,
+                        subtitle = strings.aboutHelpSub,
+                        onClick = onOpenAbout
+                    )
+                    if (state.isSignedIn) {
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                        SettingsNavRow(
+                            icon = Icons.Rounded.Logout,
+                            title = if (lang == AppLanguage.BN) "সাইন আউট" else "Sign Out",
+                            subtitle = state.currentUserEmail,
+                            onClick = onSignOut
+                        )
+                    }
+                }
             }
         }
     }
@@ -517,8 +648,10 @@ fun DraftSubmissionScreen(
     title: String,
     strings: AppStrings,
     language: AppLanguage,
+    isSignedIn: Boolean = false,
+    onSignInClick: (() -> Unit)? = null,
     onBack: () -> Unit,
-    onSubmitDraft: (String, PlaceCategory, String, String) -> Unit
+    onSubmitDraft: (String, PlaceCategory, String, String, String) -> Unit
 ) {
     var name by remember { mutableStateOf("") }
     var area by remember { mutableStateOf("") }
@@ -547,11 +680,42 @@ fun DraftSubmissionScreen(
                     color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.7f),
                     border = BorderStroke(1.dp, AccentGold)
                 ) {
-                    Text(
-                        text = strings.submitFormNote,
-                        style = MaterialTheme.typography.bodySmall,
-                        modifier = Modifier.padding(12.dp)
-                    )
+                    Column(
+                        modifier = Modifier.fillMaxWidth().padding(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Text(
+                            text = if (isSignedIn) {
+                                if (language == AppLanguage.BN)
+                                    "আপনার তথ্য সরাসরি ক্লাউডে জমা হবে এবং সুপার অ্যাডমিন রিভিউয়ের পর প্রকাশ করা হবে।"
+                                else
+                                    "Your submission will be saved to the cloud for Super Admin review."
+                            } else {
+                                if (language == AppLanguage.BN)
+                                    "ব্যবসা বা নতুন স্থান ক্লাউডে জমা দিতে প্রো/সুপার ইউজার Google অ্যাকাউন্টে সাইন ইন করুন।"
+                                else
+                                    "Sign in with a Google account (Pro / Super User) to submit directly to the cloud."
+                            },
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                        if (!isSignedIn && onSignInClick != null) {
+                            Button(
+                                onClick = onSignInClick,
+                                shape = RoundedCornerShape(12.dp),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = AccentGold,
+                                    contentColor = Color(0xFF2B1E00)
+                                ),
+                                modifier = Modifier.fillMaxWidth().height(48.dp)
+                            ) {
+                                Icon(Icons.Rounded.Shield, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Spacer(Modifier.width(8.dp))
+                                Text(
+                                    text = if (language == AppLanguage.BN) "Google দিয়ে সাইন ইন করুন" else "Sign in with Google"
+                                )
+                            }
+                        }
+                    }
                 }
             }
             if (savedSuccess) {
@@ -646,14 +810,17 @@ fun DraftSubmissionScreen(
                         if (name.isBlank() || area.isBlank()) {
                             errorMsg = strings.formRequiredError
                         } else {
-                            onSubmitDraft(name, category, area, phone)
+                            onSubmitDraft(name, category, area, phone, description)
                             savedSuccess = true
                             name = ""; area = ""; phone = ""; description = ""
                         }
                     },
+                    enabled = isSignedIn,
                     modifier = Modifier.fillMaxWidth().height(52.dp)
                 ) {
-                    Text(strings.fieldSubmit)
+                    Text(
+                        if (language == AppLanguage.BN) "জমা দিন" else "Submit"
+                    )
                 }
             }
         }

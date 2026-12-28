@@ -1,0 +1,257 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Core Primitives ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    // Bootstrapped Super Admin — strictly requires verified email token
+    function isSuperAdmin() {
+      return isSignedIn() &&
+        request.auth.token.email == 'hmjewelbd@gmail.com' &&
+        request.auth.token.email_verified == true;
+    }
+
+    function isOptString(data, key, maxLen) {
+      return !(key in data) || (data[key] is string && data[key].size() <= maxLen);
+    }
+
+    function isBoundedStringList(data, key, maxItems) {
+      return !(key in data) || (
+        data[key] is list &&
+        data[key].size() <= maxItems &&
+        (data[key].size() == 0 || data[key][0] is string)
+      );
+    }
+
+    // --- Validation Blueprints ---
+    function isValidContentOverride(data) {
+      return data.itemType in ['PLACE', 'OFFER', 'EVENT', 'PLAN'] &&
+        data.visible is bool &&
+        data.isCustom is bool &&
+        data.updatedByUid is string && data.updatedByUid.size() >= 1 && data.updatedByUid.size() <= 128 &&
+        isOptString(data, 'categoryId', 40) &&
+        isOptString(data, 'titleBn', 160) &&
+        isOptString(data, 'titleEn', 160) &&
+        isOptString(data, 'descBn', 1200) &&
+        isOptString(data, 'descEn', 1200) &&
+        isOptString(data, 'subtitleBn', 200) &&
+        isOptString(data, 'subtitleEn', 200) &&
+        isOptString(data, 'addressBn', 240) &&
+        isOptString(data, 'addressEn', 240) &&
+        isOptString(data, 'metaBn', 120) &&
+        isOptString(data, 'metaEn', 120) &&
+        isOptString(data, 'hoursBn', 160) &&
+        isOptString(data, 'hoursEn', 160) &&
+        isOptString(data, 'contact', 80) &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidUserProfile(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+        isOptString(data, 'displayName', 80) &&
+        data.language in ['BN', 'EN'] &&
+        data.themeMode in ['SYSTEM', 'LIGHT', 'DARK'] &&
+        (!('notificationsEnabled' in data) || data.notificationsEnabled is bool) &&
+        isBoundedStringList(data, 'favoritePlaceIds', 100) &&
+        isBoundedStringList(data, 'savedCouponIds', 100) &&
+        isBoundedStringList(data, 'usedCouponIds', 100) &&
+        isBoundedStringList(data, 'savedPlanIds', 50) &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidUserReview(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+        data.placeId is string && data.placeId.size() >= 1 && data.placeId.size() <= 128 &&
+        data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 80 &&
+        data.rating is int && data.rating >= 1 && data.rating <= 5 &&
+        data.comment is string && data.comment.size() >= 1 && data.comment.size() <= 800 &&
+        data.hidden is bool &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidSubmission(data) {
+      return data.ownerUid is string && data.ownerUid.size() >= 1 && data.ownerUid.size() <= 128 &&
+        data.submissionType in ['BUSINESS', 'PLACE'] &&
+        data.name is string && data.name.size() >= 2 && data.name.size() <= 120 &&
+        data.categoryId is string && data.categoryId.size() >= 1 && data.categoryId.size() <= 40 &&
+        data.area is string && data.area.size() >= 2 && data.area.size() <= 160 &&
+        isOptString(data, 'phone', 40) &&
+        isOptString(data, 'description', 800) &&
+        data.status in ['PENDING', 'APPROVED', 'HIDDEN', 'REJECTED'] &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidAppSettings(data) {
+      return data.showSampleBanner is bool &&
+        data.showSponsored is bool &&
+        isOptString(data, 'announcementBn', 300) &&
+        isOptString(data, 'announcementEn', 300) &&
+        data.updatedByUid is string && data.updatedByUid.size() >= 1 && data.updatedByUid.size() <= 128 &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    // --- 1. Content Overrides (Super Admin Show/Hide/Modify for all catalog items) ---
+    match /content_overrides/{itemId} {
+      allow get: if isValidId(itemId) && (isSuperAdmin() || (isSignedIn() && existing().visible == true));
+      allow list: if isSuperAdmin() || (isSignedIn() && existing().visible == true);
+
+      allow create: if isSuperAdmin() &&
+        isValidId(itemId) &&
+        incoming().keys().hasAll(['itemType', 'visible', 'isCustom', 'updatedByUid', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly([
+          'itemType', 'visible', 'isCustom', 'categoryId',
+          'titleBn', 'titleEn', 'descBn', 'descEn',
+          'subtitleBn', 'subtitleEn', 'addressBn', 'addressEn',
+          'metaBn', 'metaEn', 'hoursBn', 'hoursEn', 'contact',
+          'updatedByUid', 'createdAt', 'updatedAt'
+        ]) &&
+        incoming().updatedByUid == request.auth.uid &&
+        isValidContentOverride(incoming());
+
+      allow update: if isSuperAdmin() &&
+        isValidId(itemId) &&
+        isValidContentOverride(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedByUid == request.auth.uid &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'itemType', 'visible', 'isCustom', 'categoryId',
+          'titleBn', 'titleEn', 'descBn', 'descEn',
+          'subtitleBn', 'subtitleEn', 'addressBn', 'addressEn',
+          'metaBn', 'metaEn', 'hoursBn', 'hoursEn', 'contact',
+          'updatedByUid', 'updatedAt'
+        ]);
+
+      allow delete: if isSuperAdmin() && isValidId(itemId);
+    }
+
+    // --- 2. User Preferences & Bookmarks ---
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isSuperAdmin());
+      allow list: if isSuperAdmin();
+
+      allow create: if isOwner(userId) &&
+        isValidId(userId) &&
+        incoming().userId == request.auth.uid &&
+        incoming().keys().hasAll(['userId', 'language', 'themeMode', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly([
+          'userId', 'displayName', 'language', 'themeMode', 'notificationsEnabled',
+          'favoritePlaceIds', 'savedCouponIds', 'usedCouponIds', 'savedPlanIds',
+          'createdAt', 'updatedAt'
+        ]) &&
+        isValidUserProfile(incoming());
+
+      allow update: if isValidUserProfile(incoming()) &&
+        isValidId(userId) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        (isOwner(userId) || isSuperAdmin()) &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName', 'language', 'themeMode', 'notificationsEnabled',
+          'favoritePlaceIds', 'savedCouponIds', 'usedCouponIds', 'savedPlanIds',
+          'updatedAt'
+        ]);
+
+      allow delete: if isValidId(userId) && (isOwner(userId) || isSuperAdmin());
+
+      // --- 2a. User Reviews Subcollection ---
+      match /reviews/{reviewId} {
+        allow get: if isValidId(reviewId) && (isOwner(userId) || isSuperAdmin());
+        allow list: if isOwner(userId) || isSuperAdmin();
+
+        allow create: if isOwner(userId) &&
+          isValidId(reviewId) &&
+          incoming().userId == request.auth.uid &&
+          incoming().hidden == false &&
+          incoming().keys().hasAll(['userId', 'placeId', 'authorName', 'rating', 'comment', 'hidden', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'placeId', 'authorName', 'rating', 'comment', 'hidden', 'createdAt', 'updatedAt']) &&
+          isValidUserReview(incoming());
+
+        allow update: if isValidUserReview(incoming()) &&
+          isValidId(reviewId) &&
+          incoming().userId == existing().userId &&
+          incoming().placeId == existing().placeId &&
+          incoming().createdAt == existing().createdAt &&
+          (
+            isSuperAdmin() ||
+            (isOwner(userId) &&
+              incoming().hidden == existing().hidden &&
+              incoming().diff(existing()).affectedKeys().hasOnly(['authorName', 'rating', 'comment', 'updatedAt']))
+          );
+
+        allow delete: if isValidId(reviewId) && (isOwner(userId) || isSuperAdmin());
+      }
+    }
+
+    // --- 3. Business & Place Submissions ---
+    match /submissions/{submissionId} {
+      allow get: if isValidId(submissionId) && (isSuperAdmin() || (isSignedIn() && existing().ownerUid == request.auth.uid));
+      allow list: if isSuperAdmin() || (isSignedIn() && existing().ownerUid == request.auth.uid);
+
+      allow create: if isSignedIn() &&
+        isValidId(submissionId) &&
+        incoming().ownerUid == request.auth.uid &&
+        incoming().status == 'PENDING' &&
+        incoming().keys().hasAll(['ownerUid', 'submissionType', 'name', 'categoryId', 'area', 'status', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['ownerUid', 'submissionType', 'name', 'categoryId', 'area', 'phone', 'description', 'status', 'createdAt', 'updatedAt']) &&
+        isValidSubmission(incoming());
+
+      allow update: if isValidSubmission(incoming()) &&
+        isValidId(submissionId) &&
+        incoming().ownerUid == existing().ownerUid &&
+        incoming().createdAt == existing().createdAt &&
+        (
+          isSuperAdmin() ||
+          (isSignedIn() &&
+            existing().ownerUid == request.auth.uid &&
+            existing().status == 'PENDING' &&
+            incoming().status == 'PENDING' &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['name', 'categoryId', 'area', 'phone', 'description', 'updatedAt']))
+        );
+
+      allow delete: if isValidId(submissionId) && (isSuperAdmin() || (isSignedIn() && existing().ownerUid == request.auth.uid));
+    }
+
+    // --- 4. Global App Settings ---
+    match /app_settings/{settingId} {
+      allow get: if isValidId(settingId) && (isSuperAdmin() || isSignedIn());
+      allow list: if false;
+
+      allow create, update: if isSuperAdmin() &&
+        isValidId(settingId) &&
+        incoming().updatedByUid == request.auth.uid &&
+        incoming().keys().hasAll(['showSampleBanner', 'showSponsored', 'updatedByUid', 'updatedAt']) &&
+        incoming().keys().hasOnly(['showSampleBanner', 'showSponsored', 'announcementBn', 'announcementEn', 'updatedByUid', 'updatedAt']) &&
+        isValidAppSettings(incoming());
+
+      allow delete: if isSuperAdmin() && isValidId(settingId);
+    }
+  }
+}

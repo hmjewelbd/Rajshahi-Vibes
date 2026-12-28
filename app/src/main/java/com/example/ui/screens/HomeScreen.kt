@@ -24,10 +24,14 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.Campaign
+import androidx.compose.material.icons.rounded.DarkMode
+import androidx.compose.material.icons.rounded.LightMode
 import androidx.compose.material.icons.rounded.LocationOn
 import androidx.compose.material.icons.rounded.Map
 import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material.icons.rounded.Translate
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
@@ -72,6 +76,9 @@ import com.example.ui.viewmodel.RajshahiUiState
 fun HomeScreen(
     state: RajshahiUiState,
     strings: AppStrings,
+    isDarkTheme: Boolean,
+    onToggleDayNight: () -> Unit,
+    onOpenSuperAdmin: () -> Unit,
     onSearchClick: () -> Unit,
     onCategoryClick: (PlaceCategory) -> Unit,
     onPlaceClick: (String) -> Unit,
@@ -154,6 +161,16 @@ fun HomeScreen(
                     }
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
+                    IconButton(
+                        onClick = onToggleDayNight,
+                        modifier = Modifier.testTag("home_theme_toggle")
+                    ) {
+                        Icon(
+                            imageVector = if (isDarkTheme) Icons.Rounded.LightMode else Icons.Rounded.DarkMode,
+                            contentDescription = if (lang == AppLanguage.BN) "ডে/নাইট মোড" else "Day/Night mode",
+                            tint = if (isDarkTheme) AccentGold else MaterialTheme.colorScheme.primary
+                        )
+                    }
                     Surface(
                         onClick = onToggleLanguage,
                         shape = RoundedCornerShape(24.dp),
@@ -161,15 +178,15 @@ fun HomeScreen(
                         modifier = Modifier.testTag("home_lang_toggle")
                     ) {
                         Row(
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 10.dp),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            horizontalArrangement = Arrangement.spacedBy(3.dp)
                         ) {
                             Icon(
                                 imageVector = Icons.Rounded.Translate,
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(16.dp)
+                                modifier = Modifier.size(15.dp)
                             )
                             Text(
                                 text = if (lang == AppLanguage.BN) "EN" else "বাংলা",
@@ -205,6 +222,67 @@ fun HomeScreen(
             }
         }
 
+        // Super Admin quick shortcut + Global Announcement Banner
+        if (state.isSuperAdmin) {
+            item {
+                Surface(
+                    onClick = onOpenSuperAdmin,
+                    shape = RoundedCornerShape(16.dp),
+                    color = MaterialTheme.colorScheme.secondaryContainer,
+                    border = BorderStroke(1.dp, AccentGold),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp)
+                        .testTag("home_super_admin_chip")
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Icon(Icons.Rounded.Shield, contentDescription = null, tint = AccentGold)
+                            Column {
+                                Text(
+                                    text = if (lang == AppLanguage.BN) "সুপার অ্যাডমিন মোড সক্রিয়" else "Super Admin Mode Active",
+                                    style = MaterialTheme.typography.labelLarge
+                                )
+                                Text(
+                                    text = if (lang == AppLanguage.BN) "যেকোনো তথ্য মডিফাই / শো / হাইড করুন" else "Modify, show, or hide any app data",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.85f)
+                                )
+                            }
+                        }
+                        Icon(Icons.AutoMirrored.Rounded.ArrowForward, contentDescription = null)
+                    }
+                }
+            }
+        }
+
+        val announcementText = if (lang == AppLanguage.BN) state.appSettings.announcementBn else state.appSettings.announcementEn
+        if (announcementText.isNotBlank()) {
+            item {
+                Surface(
+                    shape = RoundedCornerShape(16.dp),
+                    color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.72f),
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Icon(Icons.Rounded.Campaign, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                        Text(announcementText, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onPrimaryContainer)
+                    }
+                }
+            }
+        }
+
         // Global Search Pill
         item {
             Surface(
@@ -229,7 +307,7 @@ fun HomeScreen(
                         tint = MaterialTheme.colorScheme.primary
                     )
                     Text(
-                        text = strings.searchPlaceholder,
+                        text = if (lang == AppLanguage.BN) "পুরো অ্যাপের যেকোনো লেখা খুঁজুন…" else "Search any text across the entire app…",
                         style = MaterialTheme.typography.bodyLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
@@ -379,12 +457,14 @@ fun HomeScreen(
             }
         }
 
-        // Honest sample data banner
-        item {
-            SampleDataNoticeBanner(
-                strings = strings,
-                modifier = Modifier.padding(horizontal = 16.dp)
-            )
+        // Honest sample data banner (controlled by Super Admin)
+        if (state.appSettings.showSampleBanner) {
+            item {
+                SampleDataNoticeBanner(
+                    strings = strings,
+                    modifier = Modifier.padding(horizontal = 16.dp)
+                )
+            }
         }
 
         // Featured Places
@@ -439,8 +519,8 @@ fun HomeScreen(
             }
         }
 
-        // Sponsored Spotlight (Transparently Labeled)
-        if (sponsored != null) {
+        // Sponsored Spotlight (Transparently Labeled & controlled by Super Admin)
+        if (sponsored != null && state.appSettings.showSponsored) {
             item {
                 Card(
                     modifier = Modifier

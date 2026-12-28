@@ -1,0 +1,300 @@
+{
+  "entities": {
+    "ContentOverride": {
+      "title": "ContentOverride",
+      "description": "Super Admin modification or show/hide state for any place, offer, event, plan, or custom entry.",
+      "type": "object",
+      "properties": {
+        "itemType": {
+          "type": "string",
+          "enum": ["PLACE", "OFFER", "EVENT", "PLAN"],
+          "description": "Type of catalog item."
+        },
+        "visible": {
+          "type": "boolean",
+          "description": "Whether the item is shown to regular users."
+        },
+        "isCustom": {
+          "type": "boolean",
+          "description": "True when newly created by Super Admin instead of overriding bundled sample data."
+        },
+        "categoryId": {
+          "type": "string",
+          "description": "Optional PlaceCategory id for custom places."
+        },
+        "titleBn": {
+          "type": "string",
+          "description": "Bengali title override."
+        },
+        "titleEn": {
+          "type": "string",
+          "description": "English title override."
+        },
+        "descBn": {
+          "type": "string",
+          "description": "Bengali description override."
+        },
+        "descEn": {
+          "type": "string",
+          "description": "English description override."
+        },
+        "subtitleBn": {
+          "type": "string",
+          "description": "Secondary Bengali label (area, business name, venue, or audience)."
+        },
+        "subtitleEn": {
+          "type": "string",
+          "description": "Secondary English label (area, business name, venue, or audience)."
+        },
+        "addressBn": {
+          "type": "string",
+          "description": "Bengali address or organizer override."
+        },
+        "addressEn": {
+          "type": "string",
+          "description": "English address or organizer override."
+        },
+        "metaBn": {
+          "type": "string",
+          "description": "Extra Bengali field (price range, discount label, or budget)."
+        },
+        "metaEn": {
+          "type": "string",
+          "description": "Extra English field (price range, discount label, or budget)."
+        },
+        "hoursBn": {
+          "type": "string",
+          "description": "Bengali opening hours, valid until, or event date."
+        },
+        "hoursEn": {
+          "type": "string",
+          "description": "English opening hours, valid until, or event date."
+        },
+        "contact": {
+          "type": "string",
+          "description": "Phone number or coupon code override."
+        },
+        "updatedByUid": {
+          "type": "string",
+          "description": "UID of the Super Admin who wrote this override."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp updated via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": ["itemType", "visible", "isCustom", "updatedByUid", "createdAt", "updatedAt"]
+    },
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated user preferences and bookmarks scoped under /users/{userId}.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the owner."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Display name chosen by the user."
+        },
+        "language": {
+          "type": "string",
+          "enum": ["BN", "EN"],
+          "description": "Preferred UI language."
+        },
+        "themeMode": {
+          "type": "string",
+          "enum": ["SYSTEM", "LIGHT", "DARK"],
+          "description": "Preferred day/night theme mode."
+        },
+        "notificationsEnabled": {
+          "type": "boolean",
+          "description": "Whether offer and event alerts are enabled."
+        },
+        "favoritePlaceIds": {
+          "type": "array",
+          "description": "Bounded list of saved place IDs (max 100)."
+        },
+        "savedCouponIds": {
+          "type": "array",
+          "description": "Bounded list of saved coupon IDs (max 100)."
+        },
+        "usedCouponIds": {
+          "type": "array",
+          "description": "Bounded list of redeemed coupon IDs (max 100)."
+        },
+        "savedPlanIds": {
+          "type": "array",
+          "description": "Bounded list of saved weekend plan IDs (max 50)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp updated via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": ["userId", "language", "themeMode", "createdAt", "updatedAt"]
+    },
+    "UserReviewDoc": {
+      "title": "UserReviewDoc",
+      "description": "User-submitted review document stored under /users/{userId}/reviews/{reviewId}.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID."
+        },
+        "placeId": {
+          "type": "string",
+          "description": "Target place ID."
+        },
+        "authorName": {
+          "type": "string",
+          "description": "Author display name."
+        },
+        "rating": {
+          "type": "integer",
+          "description": "Star rating from 1 to 5."
+        },
+        "comment": {
+          "type": "string",
+          "description": "Review text."
+        },
+        "hidden": {
+          "type": "boolean",
+          "description": "Hidden flag moderated by Super Admin."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp updated via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": ["userId", "placeId", "authorName", "rating", "comment", "hidden", "createdAt", "updatedAt"]
+    },
+    "Submission": {
+      "title": "Submission",
+      "description": "Business registration or new place proposal submitted by users for Super Admin moderation.",
+      "type": "object",
+      "properties": {
+        "ownerUid": {
+          "type": "string",
+          "description": "UID of the submitting user."
+        },
+        "submissionType": {
+          "type": "string",
+          "enum": ["BUSINESS", "PLACE"],
+          "description": "Type of submission."
+        },
+        "name": {
+          "type": "string",
+          "description": "Business or place name."
+        },
+        "categoryId": {
+          "type": "string",
+          "description": "PlaceCategory id."
+        },
+        "area": {
+          "type": "string",
+          "description": "Area or address."
+        },
+        "phone": {
+          "type": "string",
+          "description": "Optional contact phone."
+        },
+        "description": {
+          "type": "string",
+          "description": "Optional description."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["PENDING", "APPROVED", "HIDDEN", "REJECTED"],
+          "description": "Moderation status controlled by Super Admin."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp updated via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": ["ownerUid", "submissionType", "name", "categoryId", "area", "status", "createdAt", "updatedAt"]
+    },
+    "AppSettings": {
+      "title": "AppSettings",
+      "description": "Global application announcement and display flags managed exclusively by Super Admin.",
+      "type": "object",
+      "properties": {
+        "showSampleBanner": {
+          "type": "boolean",
+          "description": "Show or hide the sample data notice banner on Home."
+        },
+        "showSponsored": {
+          "type": "boolean",
+          "description": "Show or hide sponsored spotlight cards."
+        },
+        "announcementBn": {
+          "type": "string",
+          "description": "Optional global announcement text in Bengali."
+        },
+        "announcementEn": {
+          "type": "string",
+          "description": "Optional global announcement text in English."
+        },
+        "updatedByUid": {
+          "type": "string",
+          "description": "UID of the Super Admin."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp updated via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": ["showSampleBanner", "showSponsored", "updatedByUid", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/content_overrides/{itemId}": {
+      "schema": { "$ref": "#/entities/ContentOverride" },
+      "description": "Super Admin edits and show/hide flags for all places, offers, events, plans, and custom entries."
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Per-user private preferences, language, day/night theme, and bookmarks."
+    },
+    "/users/{userId}/reviews/{reviewId}": {
+      "schema": { "$ref": "#/entities/UserReviewDoc" },
+      "description": "Per-user reviews scoped under owner UID; Super Admin can moderate."
+    },
+    "/submissions/{submissionId}": {
+      "schema": { "$ref": "#/entities/Submission" },
+      "description": "User-submitted businesses and places reviewed by Super Admin."
+    },
+    "/app_settings/{settingId}": {
+      "schema": { "$ref": "#/entities/AppSettings" },
+      "description": "Global app configuration managed exclusively by Super Admin."
+    }
+  }
+}

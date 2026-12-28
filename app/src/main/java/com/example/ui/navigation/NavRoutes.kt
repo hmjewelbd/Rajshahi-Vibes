@@ -27,6 +27,9 @@ object NavRoutes {
     const val REGISTER_BUSINESS = "register_business"
     const val SUBMIT_PLACE = "submit_place"
     const val ABOUT_HELP = "about_help"
+    const val UNIVERSAL_SEARCH = "universal_search"
+    const val SUPER_ADMIN = "super_admin"
+    const val AUTH = "auth"
 
     fun placeDetail(placeId: String) = "place_detail/$placeId"
 }
