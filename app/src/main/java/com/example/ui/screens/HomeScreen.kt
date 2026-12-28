@@ -32,7 +32,6 @@ import androidx.compose.material.icons.rounded.Map
 import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Shield
-import androidx.compose.material.icons.rounded.Translate
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Button
@@ -60,6 +59,7 @@ import com.example.data.model.AppLanguage
 import com.example.data.model.PlaceCategory
 import com.example.ui.components.CompactPlaceRowCard
 import com.example.ui.components.FeaturedPlaceCard
+import com.example.ui.components.LanguageTogglePill
 import com.example.ui.components.OfferHighlightCard
 import com.example.ui.components.RajshahiImage
 import com.example.ui.components.SampleDataNoticeBanner
@@ -171,30 +171,12 @@ fun HomeScreen(
                             tint = if (isDarkTheme) AccentGold else MaterialTheme.colorScheme.primary
                         )
                     }
-                    Surface(
+                    LanguageTogglePill(
+                        language = lang,
                         onClick = onToggleLanguage,
-                        shape = RoundedCornerShape(24.dp),
-                        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.72f),
+                        isOnDarkSurface = isDarkTheme,
                         modifier = Modifier.testTag("home_lang_toggle")
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 10.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(3.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.Translate,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(15.dp)
-                            )
-                            Text(
-                                text = if (lang == AppLanguage.BN) "EN" else "বাংলা",
-                                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                                color = MaterialTheme.colorScheme.primary
-                            )
-                        }
-                    }
+                    )
                     IconButton(
                         onClick = onNotificationsClick,
                         modifier = Modifier.testTag("home_notif_button")

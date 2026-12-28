@@ -1,7 +1,10 @@
 package com.example.ui.components
 
 import androidx.annotation.DrawableRes
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -48,6 +51,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -67,7 +71,15 @@ import com.example.data.model.AppLanguage
 import com.example.data.model.Offer
 import com.example.data.model.Place
 import com.example.data.model.PlaceCategory
+import androidx.compose.material3.minimumInteractiveComponentSize
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.sp
 import com.example.ui.theme.AccentGold
+import com.example.ui.theme.HindSiliguriFontFamily
+import com.example.ui.theme.InterFontFamily
 import com.example.ui.theme.RatingAmber
 import com.example.ui.theme.SponsoredBadgeBg
 import com.example.ui.theme.SponsoredBadgeText
@@ -660,3 +672,163 @@ fun EmptyStateCard(
         }
     }
 }
+
+/**
+ * Minimal Bengali / English monogram icon ("অ / A") replacing the default
+ * Material Translate glyph which depicts a CJK character.
+ */
+@Composable
+fun BengaliEnglishScriptIcon(
+    tint: Color = MaterialTheme.colorScheme.primary,
+    accentTint: Color = AccentGold,
+    modifier: Modifier = Modifier
+) {
+    Box(
+        modifier = modifier.size(26.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            drawLine(
+                color = accentTint,
+                start = Offset(size.width * 0.22f, size.height * 0.78f),
+                end = Offset(size.width * 0.78f, size.height * 0.22f),
+                strokeWidth = 1.6.dp.toPx(),
+                cap = StrokeCap.Round
+            )
+        }
+        Text(
+            text = "অ",
+            fontFamily = HindSiliguriFontFamily,
+            fontWeight = FontWeight.Bold,
+            fontSize = 12.sp,
+            lineHeight = 12.sp,
+            color = tint,
+            modifier = Modifier
+                .align(Alignment.TopStart)
+                .padding(start = 1.dp, top = 0.dp)
+        )
+        Text(
+            text = "A",
+            fontFamily = InterFontFamily,
+            fontWeight = FontWeight.Bold,
+            fontSize = 11.sp,
+            lineHeight = 11.sp,
+            color = tint,
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .padding(end = 2.dp, bottom = 1.dp)
+        )
+    }
+}
+
+/**
+ * Minimal, tactile pill switcher presenting Bengali ("অ") and English ("A")
+ * with an animated active indicator and guaranteed 48dp touch target.
+ */
+@Composable
+fun LanguageTogglePill(
+    language: AppLanguage,
+    onClick: () -> Unit,
+    isOnDarkSurface: Boolean = false,
+    modifier: Modifier = Modifier
+) {
+    val isBn = language == AppLanguage.BN
+    val containerColor = if (isOnDarkSurface) {
+        Color.White.copy(alpha = 0.14f)
+    } else {
+        MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
+    }
+    val borderColor = if (isOnDarkSurface) {
+        AccentGold.copy(alpha = 0.55f)
+    } else {
+        MaterialTheme.colorScheme.primary.copy(alpha = 0.22f)
+    }
+    val activeBg = if (isOnDarkSurface) AccentGold else MaterialTheme.colorScheme.primary
+    val activeFg = if (isOnDarkSurface) Color(0xFF2B1E00) else Color.White
+    val inactiveFg = if (isOnDarkSurface) {
+        Color.White.copy(alpha = 0.8f)
+    } else {
+        MaterialTheme.colorScheme.onSurfaceVariant
+    }
+
+    val bnBg by animateColorAsState(
+        targetValue = if (isBn) activeBg else Color.Transparent,
+        animationSpec = tween(220),
+        label = "lang_bn_bg"
+    )
+    val bnFg by animateColorAsState(
+        targetValue = if (isBn) activeFg else inactiveFg,
+        animationSpec = tween(220),
+        label = "lang_bn_fg"
+    )
+    val enBg by animateColorAsState(
+        targetValue = if (!isBn) activeBg else Color.Transparent,
+        animationSpec = tween(220),
+        label = "lang_en_bg"
+    )
+    val enFg by animateColorAsState(
+        targetValue = if (!isBn) activeFg else inactiveFg,
+        animationSpec = tween(220),
+        label = "lang_en_fg"
+    )
+
+    val labelDesc = if (isBn) "ভাষা ইংরেজিতে পরিবর্তন করুন" else "Switch language to Bengali"
+
+    Box(
+        modifier = modifier
+            .minimumInteractiveComponentSize()
+            .semantics { contentDescription = labelDesc }
+            .clip(RoundedCornerShape(50))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 2.dp, vertical = 6.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Surface(
+            shape = RoundedCornerShape(50),
+            color = containerColor,
+            border = BorderStroke(1.dp, borderColor)
+        ) {
+            Row(
+                modifier = Modifier.padding(3.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(2.dp)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(26.dp)
+                        .clip(CircleShape)
+                        .background(bnBg),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = "অ",
+                        fontFamily = HindSiliguriFontFamily,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 13.sp,
+                        lineHeight = 14.sp,
+                        color = bnFg,
+                        maxLines = 1
+                    )
+                }
+                Box(
+                    modifier = Modifier
+                        .size(26.dp)
+                        .clip(CircleShape)
+                        .background(enBg),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = "A",
+                        fontFamily = InterFontFamily,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 12.sp,
+                        lineHeight = 14.sp,
+                        color = enFg,
+                        maxLines = 1
+                    )
+                }
+            }
+        }
+    }
+}
+

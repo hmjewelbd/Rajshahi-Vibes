@@ -8,7 +8,8 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -30,7 +31,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.KeyboardDoubleArrowUp
 import androidx.compose.material.icons.rounded.LightMode
-import androidx.compose.material.icons.rounded.Translate
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -57,6 +57,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.data.model.AppLanguage
+import com.example.ui.components.LanguageTogglePill
 import com.example.ui.components.RajshahiImage
 import com.example.ui.theme.AccentGold
 import com.example.ui.theme.PrimaryEmerald
@@ -73,7 +74,7 @@ fun WelcomeStartScreen(
     modifier: Modifier = Modifier
 ) {
     val density = LocalDensity.current
-    val swipeThresholdPx = with(density) { 42.dp.toPx() }
+    val swipeThresholdPx = with(density) { 20.dp.toPx() }
     var triggered by remember { mutableStateOf(false) }
 
     fun openMainApp() {
@@ -120,29 +121,23 @@ fun WelcomeStartScreen(
                 detectTapGestures { openMainApp() }
             }
             .pointerInput(swipeThresholdPx) {
-                var totalX = 0f
-                var totalY = 0f
-                detectDragGestures(
-                    onDragStart = {
-                        totalX = 0f
-                        totalY = 0f
-                    },
-                    onDragEnd = {
-                        totalX = 0f
-                        totalY = 0f
-                    },
-                    onDragCancel = {
-                        totalX = 0f
-                        totalY = 0f
-                    },
-                    onDrag = { _, dragAmount ->
-                        totalX += dragAmount.x
-                        totalY += dragAmount.y
-                        if (hypot(totalX, totalY) >= swipeThresholdPx) {
+                awaitEachGesture {
+                    val down = awaitFirstDown(requireUnconsumed = false)
+                    val startPos = down.position
+                    val pointerId = down.id
+                    while (true) {
+                        val event = awaitPointerEvent()
+                        val change = event.changes.firstOrNull { it.id == pointerId } ?: break
+                        if (!change.pressed) break
+                        val dx = change.position.x - startPos.x
+                        val dy = change.position.y - startPos.y
+                        if (hypot(dx, dy) >= swipeThresholdPx) {
+                            change.consume()
                             openMainApp()
+                            break
                         }
                     }
-                )
+                }
             }
             .testTag("welcome_start_screen")
     ) {
@@ -187,31 +182,12 @@ fun WelcomeStartScreen(
                 )
             }
             Spacer(Modifier.width(4.dp))
-            Surface(
+            LanguageTogglePill(
+                language = language,
                 onClick = onToggleLanguage,
-                shape = RoundedCornerShape(24.dp),
-                color = Color.White.copy(alpha = 0.16f),
-                border = BorderStroke(1.dp, Color.White.copy(alpha = 0.35f)),
+                isOnDarkSurface = true,
                 modifier = Modifier.testTag("welcome_lang_toggle")
-            ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Translate,
-                        contentDescription = null,
-                        tint = AccentGold,
-                        modifier = Modifier.size(16.dp)
-                    )
-                    Text(
-                        text = if (language == AppLanguage.BN) "EN" else "বাংলা",
-                        style = MaterialTheme.typography.labelLarge,
-                        color = Color.White
-                    )
-                }
-            }
+            )
         }
 
         // Bottom Brand Hero Stack (exact beloved look, no login/Google option)

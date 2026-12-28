@@ -36,7 +36,6 @@ import androidx.compose.material.icons.rounded.RateReview
 import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.Storefront
-import androidx.compose.material.icons.rounded.Translate
 import androidx.compose.material.icons.rounded.WorkspacePremium
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -77,6 +76,7 @@ import com.example.data.localization.AppStrings
 import com.example.data.model.AppLanguage
 import com.example.data.model.PlaceCategory
 import com.example.data.model.ThemeMode
+import com.example.ui.components.BengaliEnglishScriptIcon
 import com.example.ui.components.EmptyStateCard
 import com.example.ui.theme.AccentGold
 import com.example.ui.theme.RatingAmber
@@ -359,7 +359,7 @@ fun ProfileScreen(
                     // Language selector
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Icon(Icons.Rounded.Translate, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                            BengaliEnglishScriptIcon(tint = MaterialTheme.colorScheme.primary)
                             Text(strings.languageSetting, style = MaterialTheme.typography.titleSmall)
                         }
                         SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {

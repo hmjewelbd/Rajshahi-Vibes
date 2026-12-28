@@ -24,7 +24,6 @@ import androidx.compose.material.icons.rounded.AccountCircle
 import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.LightMode
 import androidx.compose.material.icons.rounded.Shield
-import androidx.compose.material.icons.rounded.Translate
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -56,6 +55,7 @@ import androidx.credentials.GetCredentialRequest
 import androidx.credentials.exceptions.GetCredentialCancellationException
 import com.example.R
 import com.example.data.model.AppLanguage
+import com.example.ui.components.LanguageTogglePill
 import com.example.ui.components.RajshahiImage
 import com.example.ui.theme.AccentGold
 import com.example.ui.theme.PrimaryEmerald
@@ -257,25 +257,12 @@ fun AuthScreen(
                 )
             }
             Spacer(Modifier.width(4.dp))
-            Surface(
+            LanguageTogglePill(
+                language = language,
                 onClick = onToggleLanguage,
-                shape = RoundedCornerShape(24.dp),
-                color = Color.White.copy(alpha = 0.16f),
-                border = BorderStroke(1.dp, Color.White.copy(alpha = 0.35f))
-            ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    Icon(Icons.Rounded.Translate, contentDescription = null, tint = AccentGold, modifier = Modifier.size(16.dp))
-                    Text(
-                        text = if (language == AppLanguage.BN) "EN" else "বাংলা",
-                        style = MaterialTheme.typography.labelLarge,
-                        color = Color.White
-                    )
-                }
-            }
+                isOnDarkSurface = true,
+                modifier = Modifier.testTag("auth_lang_toggle")
+            )
             }
         }
 
