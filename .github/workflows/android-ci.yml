@@ -13,7 +13,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: android-ci-${{ github.ref }}
@@ -85,6 +85,39 @@ jobs:
           path: app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
           retention-days: 30
+
+      - name: Create or update GitHub Release (rajshahi-vibes-debug-apk)
+        if: github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          shopt -s nullglob
+          APKS=(app/build/outputs/apk/debug/*.apk)
+          if [ ${#APKS[@]} -eq 0 ]; then
+            echo "Error: No debug APK found to attach to release."
+            exit 1
+          fi
+
+          RELEASE_TAG="rajshahi-vibes-debug-apk"
+          RELEASE_TITLE="rajshahi-vibes-debug-apk"
+          RELEASE_NOTES=$(printf '%s\n' \
+            "Automated Android Debug APK build for **Rajshahi Vibes**." \
+            "" \
+            "- **Branch / Ref:** \`${{ github.ref_name }}\`" \
+            "- **Commit:** \`${{ github.sha }}\`" \
+            "- **Workflow Run:** #${{ github.run_number }} (${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }})")
+
+          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            gh release upload "$RELEASE_TAG" "${APKS[@]}" --clobber
+            gh release edit "$RELEASE_TAG" \
+              --title "$RELEASE_TITLE" \
+              --notes "$RELEASE_NOTES"
+          else
+            gh release create "$RELEASE_TAG" "${APKS[@]}" \
+              --target "${{ github.sha }}" \
+              --title "$RELEASE_TITLE" \
+              --notes "$RELEASE_NOTES"
+          fi
 
   build-release:
     name: Build Signed Release APK & AAB
