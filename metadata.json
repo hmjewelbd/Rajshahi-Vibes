@@ -1,0 +1,6 @@
+{
+  "name": "Rajshahi Vibes",
+  "description": "Discover, explore, and enjoy Rajshahi City — restaurants, cafes, heritage sites, offers, and weekend itineraries in Bengali and English.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
